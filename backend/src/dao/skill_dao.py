@@ -90,7 +90,7 @@ class SkillDao(metaclass=Singleton):
         except Exception as e:
             logger.error(f"Erreur: la compétence existe déjà: {e}")
         return False
-
+    @staticmethod
     def _row_to_skill(row: dict) -> UserSkill:
         """Convertit une ligne SQL en objet UserSkill"""
         return UserSkill(
