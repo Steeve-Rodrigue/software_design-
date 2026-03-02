@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: configuration-application
+data:
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  POSTGRES_SCHEMA: "app"
+  ALLOWED_ORIGINS: '["https://Jobpilot.kub.sspcloud.fr"]'

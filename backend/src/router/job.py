@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, Query, BackgroundTasks, status
+from fastapi import APIRouter, HTTPException, Query, BackgroundTasks, status, Depends
 from typing import Optional
 
+from src.auth.auth_bearer import JWTBearer
 from src.dao.job_offer_dao import JobOfferDao
 from src.dto.job_dto import JobOfferDTO, JobSearchResponse, SyncRequest, SyncResponse
 from src.services.job_aggregation_service import JobAggregationService
@@ -11,7 +12,12 @@ job_dao = JobOfferDao()
 job_service = JobAggregationService()
 
 
-@router.get("/", response_model=JobSearchResponse, summary="Rechercher des offres")
+@router.get(
+    "/",
+    response_model=JobSearchResponse,
+    summary="Rechercher des offres",
+    dependencies=[Depends(JWTBearer())],
+)
 def get_all_jobs(
     q: Optional[str] = Query(None, description="Recherche par mots-clés"),
     localisation: Optional[str] = Query(None, description="Filtrer par ville"),
@@ -51,9 +57,14 @@ def get_all_jobs(
     response_model=SyncResponse,
     status_code=status.HTTP_202_ACCEPTED,
     summary="Synchroniser avec France Travail",
+    dependencies=[Depends(JWTBearer())],
 )
 @router.post("/sync", response_model=SyncResponse, status_code=202)
-def sync_jobs(sync_params: SyncRequest, background_tasks: BackgroundTasks):
+def sync_jobs(
+    sync_params: SyncRequest,
+    background_tasks: BackgroundTasks,
+    dependencies=[Depends(JWTBearer())],
+):
     termes = [t for t in (sync_params.termes or TERMES_IA_ML) if t and t != "string"]
     departement = (
         sync_params.departement
@@ -77,7 +88,12 @@ def sync_jobs(sync_params: SyncRequest, background_tasks: BackgroundTasks):
     )
 
 
-@router.get("/{id_offre}", response_model=JobOfferDTO, summary="Détails d'une offre")
+@router.get(
+    "/{id_offre}",
+    response_model=JobOfferDTO,
+    summary="Détails d'une offre",
+    dependencies=[Depends(JWTBearer())],
+)
 def get_job_details(id_offre: int):
     """Récupère une offre par son ID"""
     offre = job_dao.trouver_par_id(id_offre)
