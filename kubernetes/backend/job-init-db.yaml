@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init-db
+spec:
+  template:
+    spec:
+      containers:
+        - name: init-db
+          image: steeverodrigue/backend:latest
+          command: ["python", "src/dao/reset_database.py"]
+          envFrom:
+            - configMapRef:
+                name: configuration-application
+            - secretRef:
+                name: secret-postgres
+          env:
+            - name: PYTHONPATH
+              value: /code
+      restartPolicy: Never
+  backoffLimit: 3

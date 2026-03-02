@@ -1,9 +1,8 @@
 import { Search, Briefcase, Users } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useState, useEffect } from "react";
-import Job_card from "./Job_card";
-import api from "../api/api";
-
+import Job_card from "../Job_card/Job_card";
+import api from "../../api/api";
 const LIMIT = 20;
 
 function Offres() {
@@ -40,11 +39,14 @@ function Offres() {
   };
 
   useEffect(() => {
-    fetchJobs({
-      q: searchParamsURL.get("q") || "",
-      localisation: searchParamsURL.get("localisation") || "",
-      type_contrat: searchParamsURL.get("type_contrat") || "",
-    }, 0);
+    fetchJobs(
+      {
+        q: searchParamsURL.get("q") || "",
+        localisation: searchParamsURL.get("localisation") || "",
+        type_contrat: searchParamsURL.get("type_contrat") || "",
+      },
+      0,
+    );
   }, [searchParamsURL]);
 
   const handleSearch = (e) => {
@@ -76,13 +78,22 @@ function Offres() {
               <span className="text-xl font-bold text-gray-900">JOBPILOT</span>
             </div>
             <div className="flex items-center gap-5">
-              <Link to="/accueil" className="px-6 py-2.5 text-gray-700 hover:text-blue-700 hover:underline transition-colors">
+              <Link
+                to="/accueil"
+                className="px-6 py-2.5 text-gray-700 hover:text-blue-700 hover:underline transition-colors"
+              >
                 Accueil
               </Link>
-              <Link to="/Offres" className="px-6 py-2.5 text-gray-700 hover:text-blue-700 hover:underline transition-colors">
+              <Link
+                to="/Offres"
+                className="px-6 py-2.5 text-gray-700 hover:text-blue-700 hover:underline transition-colors"
+              >
                 Offres d'emploi
               </Link>
-              <Link to="/register" className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <Link
+                to="/profile"
+                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
                 Consulter son profil
               </Link>
             </div>
@@ -135,7 +146,10 @@ function Offres() {
                   className="w-full outline-none text-gray-700 text-sm"
                   value={searchParams.localisation}
                   onChange={(e) =>
-                    setSearchParams({ ...searchParams, localisation: e.target.value })
+                    setSearchParams({
+                      ...searchParams,
+                      localisation: e.target.value,
+                    })
                   }
                 />
               </div>
@@ -147,7 +161,10 @@ function Offres() {
                   className="w-full outline-none text-gray-700 text-sm bg-white"
                   value={searchParams.type_contrat}
                   onChange={(e) =>
-                    setSearchParams({ ...searchParams, type_contrat: e.target.value })
+                    setSearchParams({
+                      ...searchParams,
+                      type_contrat: e.target.value,
+                    })
                   }
                 >
                   <option value="">Type de contrat</option>
