@@ -7,7 +7,6 @@ from src.utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
-
 class JobOfferDao(metaclass=Singleton):
     """DAO pour la gestion des offres d'emploi."""
 
@@ -87,7 +86,7 @@ class JobOfferDao(metaclass=Singleton):
         localisation: Optional[str] = None,
         type_contrat: Optional[str] = None,
         competences: Optional[List[str]] = None,
-        limit: int = 100,
+        limit: int = 20,
         offset: int = 0,
     ) -> List[JobOffer]:
         """Recherche des offres avec filtres"""
@@ -123,6 +122,43 @@ class JobOfferDao(metaclass=Singleton):
         except Exception as e:
             logger.error(f"Erreur recherche offres: {e}")
         return []
+
+    def compter_offres(
+        self,
+        mots_cles: Optional[str] = None,
+        localisation: Optional[str] = None,
+        type_contrat: Optional[str] = None,
+        competences: Optional[List[str]] = None,
+    ) -> int:
+        """Compte le total des offres sans pagination"""
+        try:
+            query = "SELECT COUNT(*) as total FROM job_offer WHERE est_active = TRUE"
+            params = {}
+
+            if mots_cles:
+                query += " AND (titre ILIKE %(mots_cles)s OR description ILIKE %(mots_cles)s)"
+                params["mots_cles"] = f"%{mots_cles}%"
+
+            if localisation:
+                query += " AND localisation ILIKE %(localisation)s"
+                params["localisation"] = f"%{localisation}%"
+
+            if type_contrat:
+                query += " AND type_contrat = %(type_contrat)s"
+                params["type_contrat"] = type_contrat
+
+            if competences:
+                query += " AND competences_requises && %(competences)s"
+                params["competences"] = competences
+
+            with DBConnection().connection as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(query, params)
+                    res = cursor.fetchone()
+                    return res["total"] if res else 0
+        except Exception as e:
+            logger.error(f"Erreur comptage offres: {e}")
+        return 0
 
     def desactiver_anciennes_offres(self, jours: int = 30) -> int:
         """Désactive les offres de plus de X jours"""
