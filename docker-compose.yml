@@ -39,8 +39,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      # init-db:
-      #   condition: service_completed_successfully
+      init-db:
+        condition: service_completed_successfully
 
   frontend:
     build:
