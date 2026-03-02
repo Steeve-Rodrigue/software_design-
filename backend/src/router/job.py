@@ -22,6 +22,16 @@ def get_all_jobs(
 ):
     """Recherche les offres actives avec les filtres disponibles"""
     competences_list = [competence] if competence else None
+
+    # Compte le total réel sans pagination
+    total = job_dao.compter_offres(
+        mots_cles=q,
+        localisation=localisation,
+        type_contrat=type_contrat,
+        competences=competences_list,
+    )
+
+    # Récupère les offres paginées
     offres = job_dao.rechercher_offres(
         mots_cles=q,
         localisation=localisation,
@@ -32,7 +42,7 @@ def get_all_jobs(
     )
 
     return JobSearchResponse(
-        total=len(offres), results=[JobOfferDTO.model_validate(o) for o in offres]
+        total=total, results=[JobOfferDTO.model_validate(o) for o in offres]
     )
 
 
