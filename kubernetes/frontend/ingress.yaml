@@ -9,7 +9,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: essai-frontend.kub.sspcloud.fr
+    - host: jobpilot.kub.sspcloud.fr
       http:
         paths:
           - pathType: Prefix

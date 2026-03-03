@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
         - name: application
-          image: steeverodrigue/backend:latest
+          image: steeverodrigue/backend:prod
           imagePullPolicy: Always
           resources:
             limits:
@@ -25,6 +25,6 @@ spec:
             - secretRef:
                 name: secret-postgres
             - secretRef:
-                name: secret-france-travail
+                name: secrets-application
           ports:
             - containerPort: 8000
