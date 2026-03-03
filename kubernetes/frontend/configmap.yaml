@@ -3,4 +3,4 @@ kind: ConfigMap
 metadata:
   name: configuration-frontend
 data:
-  VITE_API_BASE_URL: "https://Jobpilot-backend.kub.sspcloud.fr"
+  VITE_API_BASE_URL: "https://jobpilot-backend.kub.sspcloud.fr"

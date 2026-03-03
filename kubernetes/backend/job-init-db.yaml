@@ -7,13 +7,15 @@ spec:
     spec:
       containers:
         - name: init-db
-          image: steeverodrigue/backend:latest
+          image: steeverodrigue/backend:prod
           command: ["python", "src/dao/reset_database.py"]
           envFrom:
             - configMapRef:
                 name: configuration-application
             - secretRef:
                 name: secret-postgres
+            - secretRef:
+                name: secrets-application
           env:
             - name: PYTHONPATH
               value: /code

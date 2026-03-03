@@ -6,4 +6,4 @@ data:
   API_HOST: "0.0.0.0"
   API_PORT: "8000"
   POSTGRES_SCHEMA: "app"
-  ALLOWED_ORIGINS: '["https://Jobpilot.kub.sspcloud.fr"]'
+  ALLOWED_ORIGINS: '["https://jobpilot.kub.sspcloud.fr"]'
