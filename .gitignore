@@ -4,7 +4,7 @@
 ### React / Node ###
 node_modules/
 
-
+secret.yaml
 
 ### Python ###
 # Byte-compiled / optimized / DLL files

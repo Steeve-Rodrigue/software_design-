@@ -81,6 +81,10 @@ uv sync
 
 # Lancer le serveur de développement
 uv run uvicorn src.api:app --reload 
+
+
+
+sudo docker compose up --build
 ```
 
 
