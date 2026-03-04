@@ -56,7 +56,7 @@ jobs:
     name: Tests avec pytest
     runs-on: ubuntu-22.04
     
-    # 1. PORTÉE GLOBALE : Ces variables s'appliqueront à TOUTES les étapes de ce job
+    
     env:
       POSTGRES_HOST: localhost
       POSTGRES_PORT: 5432
@@ -65,7 +65,7 @@ jobs:
       POSTGRES_DB: jobmatch_test
       POSTGRES_SCHEMA: app
 
-    # 2. SERVICE POSTGRESQL TEMPORAIRE
+    
     services:
       postgres:
         image: postgres:15
@@ -100,16 +100,14 @@ jobs:
     - name: Installer les dépendances
       run: uv sync --dev
 
-    # 3. AUDIT STRICT : On force GitHub à avouer s'il a bien les variables
+    
     - name: Debug - Afficher les variables PostgreSQL
       run: env | grep POSTGRES
       
-    # 4. CRÉATION DU SCHÉMA
+    
     - name: Initialiser la base de données
       run: uv run python3 -m src.dao.reset_database
       
-    # 5. TESTS
+    
     - name: Lancer les tests avec pytest
-      run: uv run pytest src/tests -v
-        POSTGRES_SCHEMA: app
       run: uv run pytest src/tests -v
