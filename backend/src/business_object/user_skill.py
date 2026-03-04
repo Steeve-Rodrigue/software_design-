@@ -46,3 +46,12 @@ class UserSkill:
     def _valider_categorie(self):
         if self.categorie not in self.CATEGORIES_VALIDES:
             raise ValueError(f"Catégorie invalide : {self.categorie}")
+
+    def to_dict(self):
+        return {
+            "id_user_skill": self.id_user_skill,
+            "id_profil": self.id_profil,
+            "nom_competence": self.nom_competence,
+            "niveau": self.niveau,
+            "categorie": self.categorie,
+        }

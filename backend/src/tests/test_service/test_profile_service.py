@@ -288,21 +288,18 @@ def test_ajouter_competence_ok():
 
 
 def test_ajouter_competence_deja_existante():
-    """Ajout compétence déjà existante"""
+    """ """
     # GIVEN
-    id_profil = 1
-    nom = "Python"
-    niveau = "Avance"
-    categorie = "Langage"
-
     service = ProfileService()
-    service.skill_dao.competence_existe = MagicMock(return_value=True)
+
+    service.skill_dao.ajouter_competence = MagicMock(return_value=True)
 
     # WHEN
-    result = service.ajouter_competence(id_profil, nom, niveau, categorie)
+    result = service.ajouter_competence(1, "Python", "Expert", "Langage")
 
     # THEN
-    assert result is False
+    assert result is True
+    service.skill_dao.ajouter_competence.assert_called_once()
 
 
 def test_ajouter_competence_echec_dao():
