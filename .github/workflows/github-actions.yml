@@ -2,13 +2,9 @@ name: CI Python avec uv
 
 on:
   push:
-    branches: [ '**' ]
-    paths:
-      - "backend/**"
+    branches: [ "**" ]
   pull_request:
-    branches: [ main, develop ]
-    paths:
-      - "backend/**"
+    branches: [ "main", "develop" ]
   workflow_dispatch:
 
 jobs:
@@ -16,6 +12,7 @@ jobs:
     name: Tests avec pytest
     runs-on: ubuntu-latest
     
+    # Création de la base de données PostgreSQL temporaire
     services:
       postgres:
         image: postgres:15
@@ -35,6 +32,7 @@ jobs:
       run:
         working-directory: backend
 
+    # Variables d'environnement pour la connexion à la DB
     env:
       DATABASE_URL: postgresql://user:password@localhost:5432/test_db
       POSTGRES_HOST: localhost
