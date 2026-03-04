@@ -37,6 +37,7 @@ jobs:
       POSTGRES_USER: user-id2756-ensai
       POSTGRES_PASSWORD: aj1krjd1tbce0vozwjzq
       POSTGRES_DB: defaultdb
+      POSTGRES_DATABASE: defaultdb
       POSTGRES_SCHEMA: app
 
     steps:
