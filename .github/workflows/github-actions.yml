@@ -55,11 +55,17 @@ jobs:
   test:
     name: Tests avec pytest
     runs-on: ubuntu-22.04
-    defaults:
-      run:
-        working-directory: backend
     
-    # 1. CRÉATION DE LA BASE DE DONNÉES TEMPORAIRE (ISOLEE)
+    # 1. PORTÉE GLOBALE : Ces variables s'appliqueront à TOUTES les étapes de ce job
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: jobmatch_test
+      POSTGRES_SCHEMA: app
+
+    # 2. SERVICE POSTGRESQL TEMPORAIRE
     services:
       postgres:
         image: postgres:15
@@ -75,6 +81,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+    defaults:
+      run:
+        working-directory: backend
+
     steps:
     - name: Récupérer le code
       uses: actions/checkout@v4
@@ -89,25 +99,17 @@ jobs:
       
     - name: Installer les dépendances
       run: uv sync --dev
+
+    # 3. AUDIT STRICT : On force GitHub à avouer s'il a bien les variables
+    - name: Debug - Afficher les variables PostgreSQL
+      run: env | grep POSTGRES
       
-    
+    # 4. CRÉATION DU SCHÉMA
     - name: Initialiser la base de données
-      env:
-        POSTGRES_HOST: localhost
-        POSTGRES_PORT: 5432
-        POSTGRES_USER: test_user
-        POSTGRES_PASSWORD: test_password
-        POSTGRES_DB: jobmatch_test
-        POSTGRES_SCHEMA: app
       run: uv run python3 -m src.dao.reset_database
       
-    
+    # 5. TESTS
     - name: Lancer les tests avec pytest
-      env:
-        POSTGRES_HOST: localhost
-        POSTGRES_PORT: 5432
-        POSTGRES_USER: test_user
-        POSTGRES_PASSWORD: test_password
-        POSTGRES_DB: jobmatch_test
+      run: uv run pytest src/tests -v
         POSTGRES_SCHEMA: app
       run: uv run pytest src/tests -v
