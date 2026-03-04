@@ -24,6 +24,7 @@ TECH_KEYWORDS = [
     # Data / IA / Machine Learning
     # ----------------------
     "Machine Learning",
+    "ML",
     "Deep Learning",
     "Data Science",
     "Data Analysis",
@@ -76,6 +77,7 @@ TECH_KEYWORDS = [
     "Kubernetes",
     "AWS",
     "Azure",
+    "Microsoft",
     "GCP",
     "Terraform",
     "Ansible",
@@ -83,6 +85,8 @@ TECH_KEYWORDS = [
     "GitLab CI",
     "GitHub Actions",
     "Jenkins",
+    "GitLab",
+    "Devops",
     # ----------------------
     # Bases de données
     # ----------------------

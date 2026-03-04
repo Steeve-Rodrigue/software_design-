@@ -116,10 +116,6 @@ class ProfileService:
     def ajouter_competence(
         self, id_profil: int, nom_competence: str, niveau: str, categorie: str
     ) -> bool:
-        if self.skill_dao.competence_existe(id_profil, nom_competence):
-            logger.warning(f"Compétence '{nom_competence}' déjà présente")
-            return False
-
         skill = UserSkill(
             id_profil=id_profil,
             nom_competence=nom_competence,
@@ -145,3 +141,7 @@ class ProfileService:
             return None
 
         return profile.calculer_taux_completion()
+
+    def modifier_competence(self, id_user_skill: int, niveau: str) -> bool:
+        """Modifie le niveau d'une compétence pour un profil."""
+        return self.skill_dao.modifier_niveau_competence(id_user_skill, niveau)
