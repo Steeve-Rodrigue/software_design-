@@ -55,15 +55,15 @@ def lister_competences(token: str = Depends(JWTBearer())):
 
 @router.put("/skills/{id_user_skill}")
 def modifier_competence(id_user_skill: int, data: SkillUpdateRequest):
-    update_data = {k: v for k, v in data.model_dump().items() if v is not None}
-    if not update_data:
-        raise HTTPException(status_code=400, detail="Aucune donnée")
+    if data.niveau is None:
+        raise HTTPException(status_code=400, detail="Le niveau est requis")
 
-    success = profile_service.modifier_competence(id_user_skill, **update_data)
+    success = profile_service.modifier_competence(id_user_skill, niveau=data.niveau)
+
     if not success:
         raise HTTPException(status_code=404, detail="Compétence introuvable")
 
-    return {"message": "Compétence modifiée"}
+    return {"message": "Niveau de compétence modifié"}
 
 
 @router.delete("/skills/{id_user_skill}", status_code=204)
