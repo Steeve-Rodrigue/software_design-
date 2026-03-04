@@ -57,6 +57,16 @@ export function useProfile() {
   };
 
   const handleSave = async () => {
+      // Validation date de disponibilité
+    if (editedProfile.date_disponibilite) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dateDisponibilite = new Date(editedProfile.date_disponibilite);
+      if (dateDisponibilite < today) {
+        setToastMessage("La date de disponibilité ne peut pas être dans le passé");
+        return;
+      }
+    }
     try {
       await api.put("api/profiles/update", editedProfile);
       setToastMessage("Profil mis à jour !");
