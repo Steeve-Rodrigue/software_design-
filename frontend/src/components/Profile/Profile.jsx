@@ -6,6 +6,7 @@ import {
   Calendar,
   Link2,
   Star,
+  GraduationCap,
   User,
   ChevronRight,
 } from "lucide-react";
@@ -192,6 +193,7 @@ export default function Profile() {
               <Field label="Années d'expérience">
                 <StyledInput
                   type="number"
+                  min = "0"
                   value={data.annees_experience ?? 0}
                   disabled={!isEditing}
                   onChange={(e) =>
@@ -240,6 +242,7 @@ export default function Profile() {
                   <Euro className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <StyledInput
                     type="number"
+                    min="0"
                     value={data.salaire_min_souhaite ?? 0}
                     disabled={!isEditing}
                     onChange={(e) =>
@@ -271,7 +274,7 @@ export default function Profile() {
       </div>
       <div className="max-w-4xl mx-auto px-6 py-10 space-y-6 sm:py-12 lg:py-0">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 space-y-4">
-          <SectionTitle icon={Star} title="Compétences" />
+          <SectionTitle icon={GraduationCap} title="Compétences" />
 
           {/* Formulaire ajout */}
           <div className="grid md:grid-cols-3 gap-3">
