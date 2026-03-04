@@ -1,10 +1,10 @@
-"""Service France Travail - Version Finale, Propre et Robuste"""
+"""Service France Travail - Version propre et corrigée"""
 
 import os
-import re
-import requests
 import time
 from datetime import datetime
+
+import requests
 from dotenv import load_dotenv
 
 from src.business_object.job_offer import JobOffer
@@ -16,23 +16,27 @@ logger = setup_logger(__name__)
 
 
 class FranceTravailService:
-    """Service de connexion à l'API France Travail avec gestion des incohérences de données"""
+    """Service de connexion à l'API France Travail."""
 
     def __init__(self):
+        """Initialise le service avec les credentials."""
         self.client_id = os.getenv("CLIENT_ID_FRANCE_TRAVAIL")
         self.client_secret = os.getenv("CLIENT_SECRET_FRANCE_TRAVAIL")
 
         if not self.client_id or not self.client_secret:
-            logger.warning(" Credentials France Travail manquants dans le fichier .env")
+            logger.warning("Credentials France Travail manquants")
 
-        self.url_auth = "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=/partenaire"
+        self.url_auth = (
+            "https://entreprise.francetravail.fr/connexion/oauth2/access_token"
+            "?realm=/partenaire"
+        )
         self.url_search = (
             "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search"
         )
         self.token = None
 
     def _obtenir_token(self):
-        """Récupère le token OAuth2"""
+        """Récupère le token OAuth2."""
         if self.token:
             return self.token
 
@@ -47,26 +51,38 @@ class FranceTravailService:
             response = requests.post(self.url_auth, data=donnees, timeout=10)
             response.raise_for_status()
             self.token = response.json().get("access_token")
-            logger.info(" Token OAuth2 obtenu")
+            logger.info("Token OAuth2 obtenu")
             return self.token
-        except Exception as e:
-            logger.error(f" Erreur authentification: {e}")
+        except requests.RequestException as e:
+            logger.error("Erreur authentification: %s", e)
             return None
 
     def rechercher_offres(
         self,
         mots_cles: str = "data scientist",
         departement: str = None,
+        type_contrat: str = None,
         limit: int = 150,
     ):
-        """Recherche des offres avec pagination automatique"""
+        """
+        Recherche des offres avec pagination automatique.
+
+        Args:
+            mots_cles: Termes de recherche
+            departement: Code département (optionnel)
+            type_contrat: Code contrat France Travail (CDI, CDD, MIS, SAI...)
+            limit: Nombre max d'offres (max 1000)
+
+        Returns:
+            Liste d'objets JobOffer
+        """
         toutes_offres = []
         batch_size = 150
         offset = 0
 
         while offset < limit:
             offres_batch = self._rechercher_batch(
-                mots_cles, departement, offset, batch_size
+                mots_cles, departement, offset, batch_size, type_contrat
             )
 
             if not offres_batch:
@@ -79,7 +95,7 @@ class FranceTravailService:
                 break
 
             if offset >= 1000:
-                logger.warning("⚠️ Limite API France Travail (1000) atteinte")
+                logger.warning("Limite API (1000) atteinte")
                 break
 
             time.sleep(0.5)
@@ -87,18 +103,33 @@ class FranceTravailService:
         return toutes_offres
 
     def _rechercher_batch(
-        self, mots_cles: str, departement: str, offset: int, limit: int
+        self,
+        mots_cles: str,
+        departement: str,
+        offset: int,
+        limit: int,
+        type_contrat: str = None,
     ):
-        """Recherche un batch d'offres et gère le format de réponse"""
+        """Recherche un batch d'offres."""
         token = self._obtenir_token()
         if not token:
             return []
 
-        headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
-        params = {"motsCles": mots_cles, "range": f"{offset}-{offset + limit - 1}"}
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+        }
+
+        params = {
+            "motsCles": mots_cles,
+            "range": f"{offset}-{offset + limit - 1}",
+        }
 
         if departement:
             params["departement"] = departement
+
+        if type_contrat:
+            params["typeContrat"] = type_contrat
 
         try:
             response = requests.get(
@@ -109,23 +140,33 @@ class FranceTravailService:
                 return []
 
             if response.status_code not in [200, 206]:
-                logger.error(f" Status {response.status_code}: {response.text[:200]}")
+                logger.error(
+                    "Status %s: %s",
+                    response.status_code,
+                    response.text[:200],
+                )
                 return []
 
             data = response.json()
-            offres_json = data.get("resultats", []) if isinstance(data, dict) else data
+            offres_json = data.get("resultats", [])
 
             return [self._parse_offre(offre) for offre in offres_json]
 
-        except Exception as e:
-            logger.error(f" Erreur lors de la récupération du batch: {e}")
+        except requests.RequestException as e:
+            logger.error("Erreur batch offset=%s: %s", offset, e)
             return []
 
     def _parse_offre(self, data: dict) -> JobOffer:
-        """Parse une offre JSON vers l'objet JobOffer avec nettoyage des incohérences"""
+        """
+        Parse une offre JSON de l'API vers JobOffer.
 
+        Args:
+            data: Dictionnaire JSON d'une offre
+
+        Returns:
+            Objet JobOffer
+        """
         description = data.get("description", "") or ""
-
         competences_brutes = data.get("competences", [])
         competences = [
             comp.get("libelle")
@@ -134,55 +175,47 @@ class FranceTravailService:
         ]
 
         if not competences:
-            desc_lower = description.lower()
-            competences_detectees = []
-            for mot in TECH_KEYWORDS:
-                pattern = r"\b" + re.escape(mot.lower()) + r"\b"
-                if re.search(pattern, desc_lower):
-                    competences_detectees.append(mot)
-            competences = list(set(competences_detectees))
-
-        ent_data = data.get("entreprise", {})
-        nom_entreprise = (
-            ent_data.get("nom") or ent_data.get("enseigne") or "Non renseigné"
-        )
+            competences = [
+                mot for mot in TECH_KEYWORDS if mot.lower() in description.lower()
+            ]
 
         origine = data.get("origineOffre", {})
-        url_finale = origine.get("urlOrigine")
-        if (
-            not url_finale
-            and isinstance(origine.get("partenaires"), list)
-            and origine["partenaires"]
-        ):
-            url_finale = origine["partenaires"][0].get("url")
+        url = origine.get("urlOrigine") if isinstance(origine, dict) else None
 
         salaire_data = data.get("salaire", {})
-        salaire = "Non renseigné"
-        if isinstance(salaire_data, dict):
-            salaire = salaire_data.get("libelle", "Non renseigné")
+        salaire = (
+            salaire_data.get("libelle", "Non renseigné")
+            if isinstance(salaire_data, dict)
+            else "Non renseigné"
+        )
+
+        date_pub = self._parse_date(data.get("dateCreation"))
+        date_maj = self._parse_date(data.get("dateActualisation"))
 
         return JobOffer(
-            external_id=str(data.get("id")),
+            external_id=data.get("id"),
             titre=data.get("intitule", "Sans titre"),
-            entreprise=nom_entreprise,
-            description=description,
+            entreprise=data.get("entreprise", {}).get("nom", "Non renseigné"),
+            description=data.get("description", ""),
             localisation=data.get("lieuTravail", {}).get("libelle", "France"),
-            type_contrat=data.get("typeContratLibelle", data.get("typeContrat", "NC")),
+            type_contrat=data.get(
+                "typeContratLibelle", data.get("typeContrat", "NC")
+            ),
             salaire=salaire,
             competences_requises=competences,
-            date_publication=self._parse_date(data.get("dateCreation")),
-            date_maj=self._parse_date(data.get("dateActualisation")),
-            url_origine=url_finale,
+            date_publication=date_pub,
+            date_maj=date_maj,
+            url_origine=url,
             source="france_travail",
         )
 
     @staticmethod
     def _parse_date(date_str: str) -> datetime:
-        """Parse une date ISO 8601 en gérant le suffixe Z"""
+        """Parse une date ISO 8601."""
         if not date_str:
             return datetime.now()
 
         try:
             return datetime.fromisoformat(date_str.replace("Z", "+00:00"))
-        except Exception:
+        except ValueError:
             return datetime.now()
