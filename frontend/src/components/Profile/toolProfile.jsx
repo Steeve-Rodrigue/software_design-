@@ -1,6 +1,8 @@
-export const SectionTitle = ({ title }) => (
+export const SectionTitle = ({ icon: Icon, title }) => (
   <div className="flex items-center gap-3 mb-6">
-    <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center"></div>
+    <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
+      {Icon && <Icon className="w-5 h-5 text-blue-600" />}
+    </div>
     <h2 className="text-lg font-semibold text-blue-600 tracking-wide uppercase">
       {title}
     </h2>
