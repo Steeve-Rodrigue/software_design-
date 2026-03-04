@@ -18,22 +18,17 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    
     steps:
     - name: Récupérer le code
       uses: actions/checkout@v4
-    
     - name: Installer uv
       uses: astral-sh/setup-uv@v4
       with:
         version: "latest"
-    
     - name: Configurer Python
       run: uv python install
-    
     - name: Installer les dépendances
       run: uv sync --dev
- 
     - name: Vérification format avec Ruff
       run: uv run ruff format --check
 
@@ -43,22 +38,17 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    
     steps:
     - name: Récupérer le code
       uses: actions/checkout@v4
-    
     - name: Installer uv
       uses: astral-sh/setup-uv@v4
       with:
         version: "latest"
-    
     - name: Configurer Python
       run: uv python install
-    
     - name: Installer les dépendances
       run: uv sync --dev
-    
     - name: Vérification lint avec Ruff
       run: uv run ruff check .
 
@@ -69,20 +59,50 @@ jobs:
       run:
         working-directory: backend
     
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: jobmatch_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: jobmatch_test
+      POSTGRES_SCHEMA: app
+
     steps:
     - name: Récupérer le code
       uses: actions/checkout@v4
-    
+      
     - name: Installer uv
       uses: astral-sh/setup-uv@v4
       with:
         version: "latest"
-    
+        
     - name: Configurer Python
       run: uv python install
-    
+      
     - name: Installer les dépendances
       run: uv sync --dev
+      
+    
+    - name: Initialiser la base de données
+      run: uv run python3 -m src.dao.reset_database
+      
     
     - name: Lancer les tests avec pytest
-      run: uv run pytest
+      run: uv run pytest src/tests -v
