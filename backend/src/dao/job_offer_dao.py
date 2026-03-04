@@ -84,6 +84,25 @@ class JobOfferDao(metaclass=Singleton):
     ) -> List[JobOffer]:
         """Recherche optimisée avec agrégation JSON des compétences."""
         try:
+            params = {"limit": limit, "offset": offset}
+            filters = ["j.est_active = TRUE"]
+
+            if mots_cles:
+                filters.append(
+                    "(j.titre ILIKE %(mots)s OR j.description ILIKE %(mots)s)"
+                )
+                params["mots"] = f"%{mots_cles}%"
+
+            if localisation:
+                filters.append("j.localisation ILIKE %(loc)s")
+                params["loc"] = f"%{localisation}%"
+
+            if type_contrat:
+                filters.append(
+                    "(j.type_contrat ILIKE %(type)s OR j.titre ILIKE %(type)s)"
+                )
+                params["type"] = f"%{type_contrat}%"
+
             query = """
                 SELECT j.*, 
                     JSON_AGG(s.nom) FILTER (WHERE s.nom IS NOT NULL) as competences_list
@@ -91,10 +110,9 @@ class JobOfferDao(metaclass=Singleton):
                 LEFT JOIN app.job_offer_skills jos ON j.id_offre = jos.id_offre
                 LEFT JOIN app.skills s ON jos.id_skill = s.id_skill
             """
-            params = {"limit": limit, "offset": offset}
-            filters = ["j.est_active = TRUE"]
 
             query += " WHERE " + " AND ".join(filters)
+
             query += " GROUP BY j.id_offre"
             query += (
                 " ORDER BY j.date_publication DESC LIMIT %(limit)s OFFSET %(offset)s"
@@ -157,8 +175,8 @@ class JobOfferDao(metaclass=Singleton):
                 params["localisation"] = f"%{localisation}%"
 
             if type_contrat:
-                query += " AND j.type_contrat = %(type_contrat)s"
-                params["type_contrat"] = type_contrat
+                query += " AND (j.type_contrat ILIKE %(type_contrat)s OR j.titre ILIKE %(type_contrat)s)"
+                params["type_contrat"] = f"%{type_contrat}%"
 
             if competences:
                 query += " AND s.nom = ANY(%(competences)s)"
