@@ -3,8 +3,6 @@ name: CI Python avec uv
 on:
   push:
     branches: [ "**" ]
-  pull_request:
-    branches: [ "main", "develop" ]
   workflow_dispatch:
 
 jobs:
@@ -12,16 +10,13 @@ jobs:
     name: Tests avec pytest
     runs-on: ubuntu-latest
     
-    # Création de la base de données PostgreSQL temporaire
     services:
       postgres:
         image: postgres:15
         env:
-          POSTGRES_USER: user
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: test_db
-          POSTGRES_DATABASE: test_db
-          POSTGRES_SCHEMA: app
+          POSTGRES_USER: user-id2756-ensai
+          POSTGRES_PASSWORD: aj1krjd1tbce0vozwjzq
+          POSTGRES_DB: defaultdb
         ports:
           - 5432:5432
         options: >-
@@ -34,18 +29,25 @@ jobs:
       run:
         working-directory: backend
 
-    # Variables d'environnement pour la connexion à la DB
     env:
-      DATABASE_URL: postgresql://user:password@localhost:5432/test_db
+      # On ajoute ?search_path=app à l'URL pour que SQLAlchemy sache où travailler
+      DATABASE_URL: postgresql://user-id2756-ensai:aj1krjd1tbce0vozwjzq@localhost:5432/defaultdb?options=-csearch_path%3Dapp
       POSTGRES_HOST: localhost
       POSTGRES_PORT: 5432
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: test_db
+      POSTGRES_USER: user-id2756-ensai
+      POSTGRES_PASSWORD: aj1krjd1tbce0vozwjzq
+      POSTGRES_DB: defaultdb
+      POSTGRES_SCHEMA: app
 
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
+
+      - name: Créer le schéma 'app'
+        # Cette étape est cruciale : elle se connecte à la DB et crée le schéma avant les tests
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          PGPASSWORD=aj1krjd1tbce0vozwjzq psql -h localhost -U user-id2756-ensai -d defaultdb -c "CREATE SCHEMA IF NOT EXISTS app;"
 
       - name: Installer uv
         uses: astral-sh/setup-uv@v4
