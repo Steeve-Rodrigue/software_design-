@@ -20,6 +20,8 @@ jobs:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
           POSTGRES_DB: test_db
+          POSTGRES_DATABASE: test_db
+          POSTGRES_SCHEMA: app
         ports:
           - 5432:5432
         options: >-
