@@ -22,16 +22,20 @@ class JobOfferDao(metaclass=Singleton):
                         """
                         INSERT INTO app.job_offer (
                             external_id, titre, entreprise, description, localisation,
-                            type_contrat, salaire, url_origine, source, est_active
+                            type_contrat, salaire, url_origine, source, est_active,
+                            date_publication
                         ) VALUES (
                             %(external_id)s, %(titre)s, %(entreprise)s, %(description)s,
                             %(localisation)s, %(type_contrat)s, %(salaire)s,
-                            %(url_origine)s, %(source)s, %(est_active)s
+                            %(url_origine)s, %(source)s, %(est_active)s,
+                            %(date_publication)s
                         )
                         ON CONFLICT (external_id) DO UPDATE SET
                             titre = EXCLUDED.titre,
                             entreprise = EXCLUDED.entreprise,
                             description = EXCLUDED.description,
+                            localisation = EXCLUDED.localisation,
+                            type_contrat = EXCLUDED.type_contrat,
                             date_maj = CURRENT_TIMESTAMP
                         RETURNING id_offre;
                         """,
@@ -46,6 +50,7 @@ class JobOfferDao(metaclass=Singleton):
                             "url_origine": offer.url_origine,
                             "source": offer.source,
                             "est_active": offer.est_active,
+                            "date_publication": offer.date_publication,  # <-- L'ajout vital
                         },
                     )
                     res = cursor.fetchone()
@@ -70,9 +75,14 @@ class JobOfferDao(metaclass=Singleton):
                                 (id_offre, id_s),
                             )
                     return True
-        except Exception as e:  # pylint: disable=broad-except
-            logger.error("Erreur création offre relationnelle: %s", e)
-        return False
+        except Exception as e:
+            # En développement, il vaut mieux laisser l'erreur remonter ou utiliser un log très explicite
+            logger.error(
+                "Erreur CRITIQUE lors de la création de l'offre %s : %s",
+                offer.external_id,
+                e,
+            )
+            return False
 
     def rechercher_offres(
         self,
@@ -119,8 +129,7 @@ class JobOfferDao(metaclass=Singleton):
             query += " WHERE " + " AND ".join(filters)
             query += " GROUP BY j.id_offre"
             query += (
-                " ORDER BY j.date_publication DESC"
-                " LIMIT %(limit)s OFFSET %(offset)s"
+                " ORDER BY j.date_publication DESC LIMIT %(limit)s OFFSET %(offset)s"
             )
 
             with DBConnection().connection as connection:
@@ -136,22 +145,24 @@ class JobOfferDao(metaclass=Singleton):
         try:
             query = """
                 SELECT j.*,
-                       JSON_AGG(s.nom) FILTER (WHERE s.nom IS NOT NULL) as competences_list
+                       (SELECT JSON_AGG(s.nom)
+                        FROM app.job_offer_skills jos
+                        JOIN app.skills s ON jos.id_skill = s.id_skill
+                        WHERE jos.id_offre = j.id_offre) as competences_list
                 FROM app.job_offer j
-                LEFT JOIN app.job_offer_skills jos ON j.id_offre = jos.id_offre
-                LEFT JOIN app.skills s ON jos.id_skill = s.id_skill
-                WHERE j.id_offre = %s
-                GROUP BY j.id_offre;
+                WHERE j.id_offre = %(id_offre)s;
             """
             with DBConnection().connection as connection:
                 with connection.cursor() as cursor:
-                    cursor.execute(query, (id_offre,))
+                    cursor.execute(query, {"id_offre": id_offre})
                     res = cursor.fetchone()
                     if res:
                         return self._row_to_offer(res)
-        except Exception as e:  # pylint: disable=broad-except
-            logger.error("Erreur recherche offre ID %s: %s", id_offre, e)
-        return None
+            return None
+
+        except Exception as e:
+            logger.error("Erreur CRITIQUE recherche offre ID %s: %s", id_offre, e)
+            raise e
 
     def compter_offres(
         self,
