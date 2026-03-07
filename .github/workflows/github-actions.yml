@@ -9,6 +9,7 @@ jobs:
   test:
     name: Tests avec pytest
     runs-on: ubuntu-latest
+    
     services:
       postgres:
         image: postgres:15
@@ -32,11 +33,8 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v4
 
-      - name: Initialiser la base de données avec init_db.sql
-        
-        run: |
-          sudo apt-get update && sudo apt-get install -y postgresql-client
-          PGPASSWORD=ci_password psql -h localhost -U ci_user -d ci_db -f data/init_db.sql
+      # L'étape psql a été supprimée ici. 
+      # C'est pytest (via conftest.py) qui lira init_db.sql.
 
       - name: Installer uv
         uses: astral-sh/setup-uv@v4
@@ -50,7 +48,6 @@ jobs:
         run: uv sync --dev
 
       - name: Lancer les tests avec pytest
-      
         env:
           DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/ci_db?options=-csearch_path%3Dapp
           POSTGRES_HOST: localhost
