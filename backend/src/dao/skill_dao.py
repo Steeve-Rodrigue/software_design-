@@ -20,11 +20,11 @@ class SkillDao(metaclass=Singleton):
                     # 1. On assure l'existence de la compétence dans le dictionnaire central
                     cursor.execute(
                         """
-                        INSERT INTO app.skills (nom, categorie)
-                        VALUES (%(nom)s, %(cat)s)
-                        ON CONFLICT (nom) DO UPDATE SET nom = EXCLUDED.nom
-                        RETURNING id_skill;
-                        """,
+                    INSERT INTO app.skills (nom, categorie)
+                    VALUES (%(nom)s, %(cat)s)
+                    ON CONFLICT (nom) DO UPDATE SET categorie = EXCLUDED.categorie -- <--- CHANGE ICI
+                    RETURNING id_skill;
+                    """,
                         {"nom": skill.nom_competence, "cat": skill.categorie},
                     )
                     id_skill = cursor.fetchone()["id_skill"]
@@ -75,6 +75,8 @@ class SkillDao(metaclass=Singleton):
                         competences.append(self._row_to_skill(row))
         except Exception as e:
             logger.error(f"Erreur liste compétences: {e}")
+            print(" -----------------------LOg de mon DAO-------------------")
+            print(competences)
         return competences
 
     def modifier_niveau_competence(
@@ -107,8 +109,7 @@ class SkillDao(metaclass=Singleton):
             logger.error(f"Erreur suppression compétence: {e}")
         return False
 
-    def _row_to_skill(self, row: dict) -> UserSkill:
-        """Convertit une ligne SQL en objet Python UserSkill."""
+    def _row_to_skill(self, row):
         return UserSkill(
             id_user_skill=row["id_user_skill"],
             id_profil=row["id_profil"],
