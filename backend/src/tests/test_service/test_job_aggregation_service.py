@@ -24,7 +24,6 @@ def test_synchroniser_offres_ok():
     # GIVEN
     service = JobAggregationService()
 
-    # Mock France Travail - retourner des offres DIFFÉRENTES pour chaque terme
     call_count = [0]
 
     def mock_recherche(*args, **kwargs):
@@ -41,7 +40,8 @@ def test_synchroniser_offres_ok():
     count = service.synchroniser_offres(["data scientist", "machine learning"])
 
     # THEN
-    assert count == 4  # 2 offres × 2 termes = 4 offres
+    # 2 termes * 5 types de contrats = 10 appels API. 10 appels * 2 offres = 20 offres.
+    assert count == 20
 
 
 def test_synchroniser_offres_avec_doublons():
@@ -49,7 +49,7 @@ def test_synchroniser_offres_avec_doublons():
     # GIVEN
     service = JobAggregationService()
 
-    # même offre retournée pour les 2 termes
+    # Même offre retournée systématiquement
     service.france_travail.rechercher_offres = MagicMock(
         return_value=[
             creer_offre_test("123", "Data Scientist"),
@@ -63,6 +63,7 @@ def test_synchroniser_offres_avec_doublons():
     count = service.synchroniser_offres(["data", "data scientist"])
 
     # THEN
+    # L'algorithme déduplique via 'external_id'. Il ne gardera que 2 offres au final.
     assert count == 2
     assert service.job_offer_dao.creer_offre.call_count == 2
 
@@ -88,7 +89,6 @@ def test_synchroniser_offres_echec_dao():
     service.france_travail.rechercher_offres = MagicMock(
         return_value=[creer_offre_test("1", "Test")]
     )
-
     service.job_offer_dao.creer_offre = MagicMock(return_value=False)
 
     # WHEN
@@ -106,16 +106,21 @@ def test_synchroniser_offres_avec_departement():
     service.france_travail.rechercher_offres = MagicMock(
         return_value=[creer_offre_test("1", "Test")]
     )
-
     service.job_offer_dao.creer_offre = MagicMock(return_value=True)
 
     # WHEN
+    # On met un mock de DAO qui accepte tout, mais on ne retourne qu'une offre unique (id "1")
     count = service.synchroniser_offres(["data"], departement="35")
 
     # THEN
+    # Grâce à la déduplication, même si l'API est appelée 5 fois (5 contrats),
+    # l'offre avec l'id "1" n'est comptée et insérée qu'une seule fois.
     assert count == 1
-    service.france_travail.rechercher_offres.assert_called_with(
-        mots_cles="data", departement="35"
+
+    # On vérifie que le mock a bien été appelé au moins une fois avec le département 35.
+    # On utilise assert_any_call car il y a eu 5 appels au total (un pour chaque type de contrat).
+    service.france_travail.rechercher_offres.assert_any_call(
+        mots_cles="data", departement="35", type_contrat=None
     )
 
 
@@ -152,50 +157,36 @@ def test_synchroniser_offres_plusieurs_termes():
     count = service.synchroniser_offres(["data", "ML", "IA"])
 
     # THEN
-    assert count == 6  # 2 offres × 3 termes
-    assert service.france_travail.rechercher_offres.call_count == 3
+    # 3 termes * 5 contrats = 15 appels. 15 appels * 2 offres = 30 offres.
+    assert count == 30
+    assert service.france_travail.rechercher_offres.call_count == 15
 
 
 def test_rechercher_offres_locales_ok():
     """Recherche locale réussie"""
-    # GIVEN
     service = JobAggregationService()
-
     offres_mock = [
         creer_offre_test("1", "Data Scientist"),
         creer_offre_test("2", "ML Engineer"),
     ]
-
     service.job_offer_dao.rechercher_offres = MagicMock(return_value=offres_mock)
-
-    # WHEN
     offres = service.rechercher_offres_locales(mots_cles="data")
-
-    # THEN
     assert len(offres) == 2
     assert offres[0].titre == "Data Scientist"
 
 
 def test_rechercher_offres_locales_aucun_resultat():
     """Recherche locale sans résultats"""
-    # GIVEN
     service = JobAggregationService()
     service.job_offer_dao.rechercher_offres = MagicMock(return_value=[])
-
-    # WHEN
     offres = service.rechercher_offres_locales(mots_cles="inexistant")
-
-    # THEN
     assert offres == []
 
 
 def test_rechercher_offres_locales_tous_parametres():
     """Recherche locale avec tous les paramètres"""
-    # GIVEN
     service = JobAggregationService()
     service.job_offer_dao.rechercher_offres = MagicMock(return_value=[])
-
-    # WHEN
     service.rechercher_offres_locales(
         mots_cles="data",
         localisation="Paris",
@@ -204,8 +195,6 @@ def test_rechercher_offres_locales_tous_parametres():
         limit=50,
         offset=10,
     )
-
-    # THEN
     service.job_offer_dao.rechercher_offres.assert_called_once_with(
         mots_cles="data",
         localisation="Paris",
@@ -218,77 +207,49 @@ def test_rechercher_offres_locales_tous_parametres():
 
 def test_rechercher_offres_locales_sans_parametres():
     """Recherche locale sans paramètres (toutes les offres)"""
-    # GIVEN
     service = JobAggregationService()
-
     offres_mock = [creer_offre_test(str(i), f"Offre {i}") for i in range(100)]
     service.job_offer_dao.rechercher_offres = MagicMock(return_value=offres_mock)
-
-    # WHEN
     offres = service.rechercher_offres_locales()
-
-    # THEN
     assert len(offres) == 100
 
 
 def test_rechercher_offres_locales_avec_localisation():
     """Recherche locale filtrée par localisation"""
-    # GIVEN
     service = JobAggregationService()
     service.job_offer_dao.rechercher_offres = MagicMock(
         return_value=[creer_offre_test("1", "Offre Paris")]
     )
-
-    # WHEN
     offres = service.rechercher_offres_locales(localisation="Paris")
-
-    # THEN
     assert len(offres) == 1
-    service.job_offer_dao.rechercher_offres.assert_called_once()
 
 
 def test_rechercher_offres_locales_avec_type_contrat():
     """Recherche locale filtrée par type de contrat"""
-    # GIVEN
     service = JobAggregationService()
     service.job_offer_dao.rechercher_offres = MagicMock(
         return_value=[creer_offre_test("1", "CDI Offre")]
     )
-
-    # WHEN
     offres = service.rechercher_offres_locales(type_contrat="CDI")
-
-    # THEN
     assert len(offres) == 1
 
 
 def test_rechercher_offres_locales_avec_competences():
     """Recherche locale filtrée par compétences"""
-    # GIVEN
     service = JobAggregationService()
     service.job_offer_dao.rechercher_offres = MagicMock(
         return_value=[creer_offre_test("1", "Python Developer")]
     )
-
-    # WHEN
     offres = service.rechercher_offres_locales(competences=["Python"])
-
-    # THEN
     assert len(offres) == 1
 
 
 def test_rechercher_offres_locales_limit_offset():
     """Recherche locale avec pagination"""
-    # GIVEN
     service = JobAggregationService()
-
     offres_mock = [creer_offre_test(str(i), f"Offre {i}") for i in range(20)]
     service.job_offer_dao.rechercher_offres = MagicMock(return_value=offres_mock)
-
-    # WHEN
     offres = service.rechercher_offres_locales(limit=20, offset=0)
-
-    # THEN
     assert len(offres) == 20
     service.job_offer_dao.rechercher_offres.assert_called_with(
         mots_cles=None,

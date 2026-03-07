@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from unittest.mock import MagicMock, patch, Mock
-
+import requests
 from src.services.france_travail_service import FranceTravailService
 from src.business_object.job_offer import JobOffer
 
@@ -195,7 +195,8 @@ def test_obtenir_token_echec():
     """Obtention token échouée"""
     # GIVEN
     mock_response = Mock()
-    mock_response.raise_for_status.side_effect = Exception("Auth error")
+    # CORRECTION : On lève précisément l'erreur que le service s'attend à attraper
+    mock_response.raise_for_status.side_effect = requests.RequestException("Auth error")
 
     service = FranceTravailService()
     service.client_id = "test_id"
