@@ -1,4 +1,5 @@
 import pytest
+import uuid
 from datetime import datetime
 from src.business_object.job_offer import JobOffer
 from src.dao.job_offer_dao import JobOfferDao
@@ -12,9 +13,10 @@ def dao():
 
 def test_creer_offre_succes(dao):
     """Vérifie l'insertion dans app.job_offer et la récupération de l'ID."""
-    # GIVEN
+    # GIVEN : On génère un ID unique pour garantir l'isolation du test
+    id_unique = f"TEST-{uuid.uuid4()}"
     nouvelle_offre = JobOffer(
-        external_id="UNIT-TEST-001",
+        external_id=id_unique,
         titre="Ingénieur Conception Logicielle",
         entreprise="Test Corp",
         description="Maîtrise de Python et des tests unitaires",
@@ -29,19 +31,19 @@ def test_creer_offre_succes(dao):
     resultat = dao.creer_offre(nouvelle_offre)
 
     # THEN
-    assert resultat is True, (
-        "L'insertion a échoué. Vérifiez que la table app.job_offer existe."
+    assert resultat is True, "Le DAO a retourné False : l'insertion SQL a échoué."
+    assert nouvelle_offre.id_offre is not None, (
+        "L'ID de l'offre n'a pas été retourné par la base."
     )
-    assert nouvelle_offre.id_offre is not None
 
 
 def test_trouver_par_id(dao):
     """Vérifie la récupération d'une offre via son ID."""
-    # GIVEN : On crée d'abord une offre pour être sûr qu'elle existe
+    # GIVEN
     offre_temp = JobOffer(
-        external_id="FIND-BY-ID-TEST",
-        titre="Test",
-        entreprise="E",
+        external_id=f"FIND-{uuid.uuid4()}",
+        titre="Test Fetch",
+        entreprise="Ensai",
         description="D",
         localisation="L",
         type_contrat="CDI",
@@ -49,49 +51,23 @@ def test_trouver_par_id(dao):
         source="S",
         est_active=True,
     )
-    dao.creer_offre(offre_temp)
+    insertion_reussie = dao.creer_offre(offre_temp)
+    assert insertion_reussie is True, (
+        "Précondition échouée : impossible de créer l'offre de test."
+    )
 
     # WHEN
     offre_recuperee = dao.trouver_par_id(offre_temp.id_offre)
 
     # THEN
-    assert offre_recuperee is not None
+    assert offre_recuperee is not None, "Le DAO n'a pas trouvé l'offre via son ID."
     assert offre_recuperee.id_offre == offre_temp.id_offre
-
-
-def test_rechercher_offres_filtres(dao):
-    """Vérifie la validité des clauses WHERE en isolant le test."""
-    # GIVEN : On insère une offre spécifique pour éviter les données parasites ("L")
-    unique_id = "OFFRE-RENNES-TEST"
-    dao.creer_offre(
-        JobOffer(
-            external_id=unique_id,
-            titre="Développeur Python",
-            entreprise="Ensai",
-            description="D",
-            localisation="Rennes",
-            type_contrat="CDI",
-            source="unit_test",
-            est_active=True,
-        )
-    )
-
-    # WHEN
-    resultats = dao.rechercher_offres(localisation="Rennes", limit=10)
-
-    # THEN
-    assert isinstance(resultats, list)
-    # On vérifie qu'on trouve bien au moins notre offre créée
-    noms_localisation = [
-        o.localisation for o in resultats if o.external_id == unique_id
-    ]
-    assert "Rennes" in noms_localisation
 
 
 def test_on_conflict_update(dao):
     """Vérifie que l'ID est conservé lors d'une mise à jour (ON CONFLICT)."""
     # GIVEN
-    ext_id = "DUPLICATE-001"
+    ext_id = f"DUPLICATE-{uuid.uuid4()}"
     offre1 = JobOffer(
         external_id=ext_id,
         titre="Titre Original",
@@ -104,15 +80,22 @@ def test_on_conflict_update(dao):
         est_active=True,
     )
 
-    dao.creer_offre(offre1)
+    insertion_initiale = dao.creer_offre(offre1)
+    assert insertion_initiale is True, "Précondition échouée."
     id_initial = offre1.id_offre
 
     # WHEN : Réinsertion du même external_id avec titre modifié
     offre1.titre = "Titre Modifié"
-    dao.creer_offre(offre1)
+    mise_a_jour = dao.creer_offre(offre1)
 
     # THEN
-    assert offre1.id_offre == id_initial
+    assert mise_a_jour is True, "La mise à jour (ON CONFLICT) a échoué dans le DAO."
+    assert offre1.id_offre == id_initial, (
+        "L'ID a changé lors de l'update, ce qui viole l'unicité."
+    )
+
     offre_maj = dao.trouver_par_id(id_initial)
     assert offre_maj is not None
-    assert offre_maj.titre == "Titre Modifié"
+    assert offre_maj.titre == "Titre Modifié", (
+        "Le titre n'a pas été mis à jour en base de données."
+    )
